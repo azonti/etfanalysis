@@ -34,22 +34,18 @@ def main() -> None:
     print(f"50% confidence interval of annual drift minus halved squared annual volatility: [{sublower_bound_of_daily_drift_minus_halved_squared_daily_volatility * 252:.2f}, {subupper_bound_of_daily_drift_minus_halved_squared_daily_volatility * 252:.2f}]")
 
     # Compute near-worst-case annual return
-    near_worst_case_annual_return_1 = stats.lognorm(s=upper_bound_of_daily_volatility*sqrt_252, scale=np.exp(lower_bound_of_daily_drift_minus_halved_squared_daily_volatility * 252))
-    near_worst_case_annual_return_2 = stats.lognorm(s=lower_bound_of_daily_volatility*sqrt_252, scale=np.exp(lower_bound_of_daily_drift_minus_halved_squared_daily_volatility * 252))
+    near_worst_case_annual_return = stats.lognorm(s=daily_volatility*sqrt_252, scale=np.exp(lower_bound_of_daily_drift_minus_halved_squared_daily_volatility * 252))
 
     def cdf_of_near_worst_case_annual_return(x: npt.NDArray[np.float64]) -> npt.NDArray[np.float64]:
-        cdf1: npt.NDArray[np.float64] = near_worst_case_annual_return_1.cdf(x)
-        cdf2: npt.NDArray[np.float64] = near_worst_case_annual_return_2.cdf(x)
-        return np.maximum(cdf1, cdf2)
+        cdf: npt.NDArray[np.float64] = near_worst_case_annual_return.cdf(x)
+        return cdf
 
     # Compute subnear-worst-case annual return
-    subnear_worst_case_annual_return_1 = stats.lognorm(s=upper_bound_of_daily_volatility*sqrt_252, scale=np.exp(sublower_bound_of_daily_drift_minus_halved_squared_daily_volatility * 252))
-    subnear_worst_case_annual_return_2 = stats.lognorm(s=lower_bound_of_daily_volatility*sqrt_252, scale=np.exp(sublower_bound_of_daily_drift_minus_halved_squared_daily_volatility * 252))
+    subnear_worst_case_annual_return = stats.lognorm(s=daily_volatility*sqrt_252, scale=np.exp(sublower_bound_of_daily_drift_minus_halved_squared_daily_volatility * 252))
 
     def cdf_of_subnear_worst_case_annual_return(x: npt.NDArray[np.float64]) -> npt.NDArray[np.float64]:
-        cdf1: npt.NDArray[np.float64] = subnear_worst_case_annual_return_1.cdf(x)
-        cdf2: npt.NDArray[np.float64] = subnear_worst_case_annual_return_2.cdf(x)
-        return np.maximum(cdf1, cdf2)
+        cdf: npt.NDArray[np.float64] = subnear_worst_case_annual_return.cdf(x)
+        return cdf
 
     # Compute series of annual return
     series_of_annual_return: npt.NDArray[np.float64] = series_of_daily_return[series_of_daily_return.shape[0] % 252:].reshape((-1, 252)).prod(axis=1)
