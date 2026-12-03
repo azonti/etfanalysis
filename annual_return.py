@@ -60,7 +60,7 @@ def main() -> None:
     plt.plot(x, y1, label="Near-worst-case Theoretical")
     y2 = cdf_of_subnear_worst_case_annual_return(x)
     plt.plot(x, y2, label="Subnear-worst-case Theoretical")
-    plt.ecdf(series_of_annual_return, alpha=0.5, label="Empirical")
+    plt.ecdf(series_of_annual_return, label="Empirical")
     plt.xlabel("Annual Return")
     plt.xlim(0, 3)
     plt.ylabel("Cumulative Probability")
