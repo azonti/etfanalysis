@@ -60,10 +60,10 @@ def main() -> None:
     plt.plot(x, y1, label="Near-worst-case Theoretical")
     y2 = cdf_of_subnear_worst_case_annual_return(x)
     plt.plot(x, y2, label="Subnear-worst-case Theoretical")
-    plt.hist(series_of_annual_return, bins=series_of_annual_return.shape[0], density=True, cumulative=True, alpha=0.5, label="Empirical")
-    plt.xlabel("Annual return")
+    plt.ecdf(series_of_annual_return, alpha=0.5, label="Empirical")
+    plt.xlabel("Annual Return")
     plt.xlim(0, 3)
-    plt.ylabel("Cumulative probability")
+    plt.ylabel("Cumulative Probability")
     plt.ylim(0, 1)
     plt.legend()
     if args.path_to_plot is not None:
@@ -71,37 +71,36 @@ def main() -> None:
     else:
         plt.show()
 
-    # Compute near-worst-case MDD days in 10 years
-    def sample_near_worst_case_mdd_days(num_samples: int, num_days: int) -> npt.NDArray[np.long]:
-        current_log_return = np.zeros((num_samples,))
-        peak_log_return = np.zeros((num_samples,))
-        current_drawdown_days: npt.NDArray[np.long] = np.zeros((num_samples,), dtype=np.long)
-        maximum_drawdown_days: npt.NDArray[np.long] = np.zeros((num_samples,), dtype=np.long)
-        for _ in range(num_days):
-            x_i = np.random.normal(lower_bound_of_daily_drift_minus_halved_squared_daily_volatility, upper_bound_of_daily_volatility, size=(num_samples,))
+    # Compute near-worst-case drawdown days
+    def sample_near_worst_case_drawdown_days(num_samples: int, num_days: int) -> npt.NDArray[np.long]:
+        current_log_return: npt.NDArray[np.float64] = np.zeros(num_samples, dtype=np.float64)
+        recovered: npt.NDArray[np.bool] = np.zeros(num_samples, dtype=np.bool)
+        drawdown_days: npt.NDArray[np.long] = np.zeros(num_samples, dtype=np.long)
+        for i in range(num_days):
+            x_i = np.random.normal(lower_bound_of_daily_drift_minus_halved_squared_daily_volatility, daily_volatility, size=num_samples)
             current_log_return += x_i
-            peak_log_return: npt.NDArray[np.float64] = np.maximum(peak_log_return, current_log_return)
-            current_drawdown_days: npt.NDArray[np.long] = np.where(current_log_return < peak_log_return, current_drawdown_days + 1, 0)
-            maximum_drawdown_days: npt.NDArray[np.long] = np.maximum(maximum_drawdown_days, current_drawdown_days)
-        return maximum_drawdown_days
-    samples_of_near_worst_case_mdd_days_in_10_years = sample_near_worst_case_mdd_days(10000, 252*10)
+            recovered |= current_log_return >= 0
+            drawdown_days[~recovered] += 1
+        return drawdown_days
 
-    def cdf_of_near_worst_case_mdd_days_in_10_years(x: npt.NDArray[np.long]) -> npt.NDArray[np.float64]:
-        cdf: npt.NDArray[np.float64] = (samples_of_near_worst_case_mdd_days_in_10_years[:, None] <= x[None, :]).mean(axis=0, dtype=np.float64)
+    samples_of_near_worst_case_drawdown_days = sample_near_worst_case_drawdown_days(10000, 1000)
+
+    def cdf_of_near_worst_case_drawdown_days(x: npt.NDArray[np.long]) -> npt.NDArray[np.float64]:
+        cdf: npt.NDArray[np.float64] = (samples_of_near_worst_case_drawdown_days[:, None] <= x[None, :]).mean(axis=0, dtype=np.float64)
         return cdf
 
-    # Plot near-worst-case MDD days in 10 years
+    # Plot near-worst-case drawdown days
     plt.figure()
-    x = np.arange(0, 252*10+1, dtype=np.long)
-    y = cdf_of_near_worst_case_mdd_days_in_10_years(x)
+    x = np.arange(0, 1001, dtype=np.long)
+    y = cdf_of_near_worst_case_drawdown_days(x)
     plt.plot(x, y, label="Near-worst-case")
-    plt.xlabel("MDD days in 10 years")
-    plt.xlim(0, 252*10)
-    plt.ylabel("Cumulative probability")
-    plt.ylim(0, 1)
+    plt.xlabel("Drawdown Days")
+    plt.xlim(0, 1000)
+    plt.ylabel("Cumulative Probability")
+    plt.ylim(0.5, 1)
     plt.legend()
     if args.path_to_plot is not None:
-        plt.savefig(args.path_to_plot.replace(".png", "_mddd.png"))
+        plt.savefig(args.path_to_plot.replace(".png", "_ddd.png"))
     else:
         plt.show()
 

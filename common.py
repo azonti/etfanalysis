@@ -119,6 +119,7 @@ def common() -> tuple[npt.NDArray[np.float64], npt.NDArray[np.datetime64], argpa
     series_of_abnormal_daily_return = series_of_daily_return[(series_of_daily_return < 0.6) | (series_of_daily_return > 1.8)]
     series_of_abnormal_date = series_of_date[(series_of_daily_return < 0.6) | (series_of_daily_return > 1.8)]
     whitelist_of_abnormal_date = np.array([
+        np.datetime64("2026-11-23"),
         np.datetime64("2025-04-09"),
         np.datetime64("2008-10-28"),
         np.datetime64("2001-01-03"),
